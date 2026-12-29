@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Montage Desk</title>
+<meta name="description" content="Review a video with its script: draw on frames, write timed notes, track fixes. Arabic and English.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="top">
+  <h1>سيستم المونتاج</h1>
+  <select id="ver" aria-label="النسخة"></select>
+  <button id="swap" type="button" hidden>قبل / بعد</button>
+  <button id="b-proj" type="button">المشاريع</button>
+  <button id="b-add" type="button" hidden>+ فيديو جديد</button>
+  <button id="b-lang" type="button"></button>
+  <button id="b-copy" type="button">انسخ للمساعد</button>
+  <button id="b-del" type="button" hidden>امسح النسخة دي</button>
+  <span class="meta" id="count"></span>
+  <span class="legend"><span><i></i>أحمر: لسه</span><span><i class="done"></i>أخضر: اتعدلت</span><span><i class="wontdo"></i>رمادي: سيبناها</span></span>
+</div>
+<div class="banner" id="banner" hidden></div>
+<section class="composer panel" id="addbox" hidden>
+  <h2>فيديو جديد</h2>
+  <label>اسم الفيديو<input type="text" id="a-name" maxlength="60" placeholder="مثلا: الحلقة 2"></label>
+  <label>تبع<select id="a-ep"></select></label>
+  <label>ملف الفيديو<input type="file" id="a-file" accept="video/*"></label>
+  <label>ملف السكريبت (PDF أو MD أو TXT)<input type="file" id="a-doc" accept=".pdf,.md,.markdown,.txt,application/pdf,text/markdown,text/plain"></label>
+  <p class="hint" id="a-docnote" hidden></p>
+  <label>السكريبت (الزقه هنا، أو يتملى من الملف)<textarea id="a-script" dir="auto" placeholder="سطر لكل جملة. اختياري: وقت في الأول، اسم المتكلم، وعربي بعد علامة |&#10;# المشهد الأول&#10;0:12 Narrator: Welcome to the channel. | أهلا بيكم في القناة."></textarea></label>
+  <p class="hint">الفيديو والسكريبت والنوتس بيتحفظوا في المتصفح على جهازك بس، ومفيش حاجة بتترفع على النت.</p>
+  <div class="chips"><button type="button" class="primary" id="a-save">أضف الفيديو</button><button type="button" id="a-cancel">الغي</button></div>
+  <p class="err" id="a-err" hidden></p>
+</section>
+<section class="composer panel" id="projbox" hidden>
+  <div class="chips"><h2 style="flex:1">المشاريع</h2><button type="button" id="p-close">اقفل</button></div>
+  <div class="cards" id="p-grid"></div>
+  <div id="p-detail" hidden>
+    <h2 id="p-name"></h2>
+    <p class="hint">النسخ</p>
+    <div class="chips" id="p-vers"></div>
+    <div class="chips"><button type="button" id="p-clean" hidden></button></div>
+    <p class="hint" id="p-usage" hidden></p>
+    <img id="p-thumb" alt="الـthumbnail" hidden>
+    <label>غيّر الصورة (thumbnail)<input type="file" id="p-img" accept="image/png,image/jpeg,image/webp"></label>
+    <label>العنوان<input type="text" id="p-title" dir="auto"></label>
+    <label>الوصف<textarea id="p-desc" dir="auto"></textarea></label>
+    <label>الـtags<textarea id="p-tags" dir="auto" style="min-height:60px"></textarea></label>
+    <div class="chips"><button type="button" data-copy="p-title">انسخ العنوان</button><button type="button" data-copy="p-desc">انسخ الوصف</button><button type="button" data-copy="p-tags">انسخ الـtags</button><button type="button" class="primary" id="p-save" hidden>احفظ</button></div>
+    <p class="hint" id="p-files" hidden></p>
+    <label>creative جديد<select id="p-kind"><option>Shorts 9:16 من أقوى لحظة</option><option>Thumbnail جديدة</option><option>Trailer 30 ثانية</option><option>نسخة بترجمة عربي على الشاشة</option><option>حاجة تانية (هكتبها في الرسالة)</option></select></label>
+    <div class="chips"><button type="button" class="primary" id="p-make">جهّز رسالة للمساعد</button></div>
+  </div>
+</section>
+<section class="composer panel" id="copybox" hidden>
+  <h2>رسالة للمساعد</h2>
+  <p class="hint">الزقها في أي مساعد ذكي.</p>
+  <textarea id="k-text" dir="auto" aria-label="الرسالة"></textarea>
+  <div class="chips"><button type="button" class="primary" id="k-copy">انسخ الرسالة</button><button type="button" id="k-close">اقفل</button></div>
+</section>
+<main class="layout">
+  <section class="desk" id="desk">
+    <div class="stage" id="stage">
+      <video id="v" playsinline preload="metadata"></video>
+      <svg id="ov" viewBox="0 0 1280 720" preserveAspectRatio="none" aria-label="ارسم على الصورة"></svg>
+      <div class="msg" id="vmsg">بيحمّل الفيديو</div>
+    </div>
+    <div class="here" id="here" aria-live="polite"></div>
+    <div class="bar" id="tools">
+      <button type="button" data-tool="rect" aria-pressed="false">▭ مربع</button>
+      <button type="button" data-tool="circle" aria-pressed="false">◯ دايرة</button>
+      <button type="button" data-tool="arrow" aria-pressed="false">↗ سهم</button>
+      <button type="button" data-tool="pen" aria-pressed="false">✎ قلم</button>
+      <button type="button" id="b-note">نوت هنا</button>
+      <button type="button" id="b-voice" hidden>🎤 نوت بصوتك</button>
+      <button type="button" id="b-from">من هنا</button>
+      <button type="button" id="b-to">لحد هنا</button>
+      <button type="button" id="b-undo" disabled title="Ctrl+Z">↶ رجوع</button>
+      <button type="button" id="b-redo" disabled title="Ctrl+Y">↷ قدام</button>
+    </div>
+    <div class="composer" id="composer" hidden>
+      <h2 id="c-title"></h2>
+      <p class="warn" id="c-warn" hidden></p>
+      <textarea id="c-text" placeholder="اكتب النوت هنا" aria-label="النوت"></textarea>
+      <div id="c-rec" class="rec" hidden><span class="dot"></span><span class="time" id="c-rtime" dir="ltr">0:00</span><canvas id="c-wave" width="480" height="40"></canvas><button type="button" id="c-rcancel" aria-label="الغي التسجيل">✕</button><button type="button" class="primary" id="c-rdone">✓ تم</button></div>
+      <div id="c-audio" hidden></div>
+      <p class="live" id="c-live" hidden></p>
+      <div class="chips" id="c-cats"></div>
+      <div class="chips" id="c-pri"></div>
+      <div class="chips">
+        <button type="button" id="c-mic" aria-pressed="false" hidden>🎤 سجّل بصوتك</button>
+        <button type="button" class="primary" id="c-save">احفظ النوت</button>
+        <button type="button" id="c-cancel">الغي</button>
+        <button type="button" id="c-undo" hidden>امسح آخر رسمة</button>
+      </div>
+      <p class="err" id="c-err" hidden></p>
+    </div>
+    <div id="controls">
+      <div class="bar transport">
+        <button type="button" id="b-back" aria-label="ارجع 5 ثواني">«5</button>
+        <button type="button" id="b-prev" aria-label="فريم لورا">‹|</button>
+        <button type="button" id="b-play" class="primary">شغّل</button>
+        <button type="button" id="b-next" aria-label="فريم لقدام">|›</button>
+        <button type="button" id="b-fwd" aria-label="قدّم 5 ثواني">5»</button>
+        <button type="button" id="b-speed">1x</button>
+        <button type="button" id="b-pn" aria-label="النوت اللي قبل">‹ نوت</button>
+        <button type="button" id="b-nn" aria-label="النوت اللي بعد">نوت ›</button>
+        <span class="time" id="clock">0:00.0 / 0:00</span>
+      </div>
+      <div class="tl" id="tl" tabindex="0" role="slider" aria-label="مكان الفيديو"></div>
+      <div class="scname" id="scname"></div>
+    </div>
+  </section>
+  <section class="side" id="side">
+    <div class="tabs">
+      <button type="button" id="tab-s" aria-pressed="true">السكريبت</button>
+      <button type="button" id="tab-n" aria-pressed="false">الملاحظات</button>
+      <span class="grow"></span>
+      <label class="follow"><input type="checkbox" id="follow" checked> السكريبت يمشي مع الفيديو</label>
+    </div>
+    <div id="script"></div>
+    <div id="notes" hidden>
+      <div class="chips filters" id="filters"></div>
+      <div id="list"></div>
+      <div class="finish">
+        <button type="button" class="primary" id="send" hidden>ابعت لـ Claude إني خلصت</button>
+        <div id="sendnote"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script src="i18n-en.js"></script>
+<script src="samples.js"></script>
+<script src="standalone.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
